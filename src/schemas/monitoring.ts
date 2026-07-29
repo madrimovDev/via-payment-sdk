@@ -56,12 +56,6 @@ export const monitoringEntrySchema = z.object({
 
 export type MonitoringEntry = z.infer<typeof monitoringEntrySchema>;
 
-const monitoringSortStateSchema = z.object({
-  empty: z.boolean(),
-  sorted: z.boolean(),
-  unsorted: z.boolean(),
-});
-
 /**
  * `via.monitoring.history` Spring Data pageable formatida javob beradi — asosiy
  * `pageSchema` (contracts/cashback'dagi)dan farqli, o'zining `pageable` va `sort`
@@ -69,20 +63,16 @@ const monitoringSortStateSchema = z.object({
  */
 export const monitoringPageSchema = z.object({
   content: z.array(monitoringEntrySchema),
-  pageable: z.object({
-    sort: monitoringSortStateSchema,
-    offset: z.number(),
-    pageNumber: z.number(),
-    pageSize: z.number(),
-    paged: z.boolean(),
-    unpaged: z.boolean(),
-  }),
+  // Spring pageable/sort maydonlari muhitga qarab shakl o'zgartiradi: collection
+  // namunasida obyekt, sandbox'da esa `pageable: "INSTANCE"`, `sort: []` keladi.
+  // Ular ma'lumot tashimaydi — shakl tekshirilmaydi.
+  pageable: z.unknown().optional(),
   last: z.boolean(),
   totalPages: z.number(),
   totalElements: z.number(),
   size: z.number(),
   number: z.number(),
-  sort: monitoringSortStateSchema,
+  sort: z.unknown().optional(),
   first: z.boolean(),
   numberOfElements: z.number(),
   empty: z.boolean(),

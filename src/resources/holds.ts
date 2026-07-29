@@ -15,8 +15,8 @@ export interface CreateHoldParams {
   note?: string;
   /** Merchant xizmatiga bog'liq maydonlar (masalan `{invoice: '12345678912345'}`). */
   accounts: Record<string, string>;
-  /** Holdirovka muddati (daqiqada). */
-  holdTime?: number;
+  /** Holdirovka muddati (sekundlarda, collection namunasi: 3600). Server buni majburiy deb validatsiya qiladi (sandbox'da tasdiqlangan). */
+  holdTime: number;
 }
 
 export interface ConfirmHoldParams {

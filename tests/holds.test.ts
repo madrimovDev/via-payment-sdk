@@ -105,6 +105,7 @@ describe('HoldsResource', () => {
       amount: 100,
       currency: 'UZS',
       accounts: { invoice: '1' },
+      holdTime: 3600,
     });
 
     expect(tx).not.toHaveProperty('someNewField');
@@ -124,6 +125,7 @@ describe('HoldsResource', () => {
         amount: 100,
         currency: 'UZS',
         accounts: { invoice: '1' },
+      holdTime: 3600,
       }),
     ).rejects.toBeInstanceOf(ViaValidationError);
   });
@@ -140,6 +142,7 @@ describe('HoldsResource', () => {
       amount: 100,
       currency: 'UZS',
       accounts: { invoice: '1' },
+      holdTime: 3600,
     });
 
     expect(tx.note).toBeNull();
@@ -156,6 +159,7 @@ describe('HoldsResource', () => {
       amount: 100,
       currency: 'UZS',
       accounts: { invoice: '1' },
+      holdTime: 3600,
     });
 
     expect(tx.note).toBeUndefined();

@@ -27,8 +27,30 @@ describe('MonitoringResource', () => {
     );
     expect(page.content).toHaveLength(1);
     expect(page.content[0]?.id).toBe(monitoringEntryJson.id);
-    expect(page.pageable.pageSize).toBe(10);
     expect(page.totalPages).toBe(41);
+  });
+
+  it('parses the sandbox page shape (pageable: "INSTANCE", sort: [])', async () => {
+    const sandboxPage = {
+      content: [],
+      pageable: 'INSTANCE',
+      last: true,
+      totalPages: 1,
+      totalElements: 0,
+      size: 0,
+      number: 0,
+      sort: [],
+      first: true,
+      numberOfElements: 0,
+      empty: true,
+    };
+    const { monitoring } = makeResource(vi.fn().mockResolvedValue({ data: sandboxPage }));
+
+    const page = await monitoring.history();
+
+    expect(page.content).toEqual([]);
+    expect(page.empty).toBe(true);
+    expect(page.last).toBe(true);
   });
 
   it('history forwards perPage, page, lowercase sort direction, and numeric search value', async () => {
