@@ -48,6 +48,16 @@ for await (const c of via.contracts.listAll()) {
 await via.contracts.update(contract.id, { cardToken: 'tok_new' });
 ```
 
+Eslatmalar:
+
+- Kontrakt javobida karta ma'lumoti muhitga qarab ikki xil keladi: rasmiy
+  hujjatdagi `contract.card` (bitta obyekt) yoki sandbox'dagi `contract.cards`
+  (massiv, `cardType`/`isMain` bilan). SDK ikkalasini ham qabul qiladi —
+  ikkala maydon ham optional, o'zingizga keraklisini tekshirib oling.
+- `list`/`listAll` da `sort` bermasangiz SDK avtomatik
+  `{ key: 'modifiedDate', direction: 'DESC' }` yuboradi — server sort'siz
+  so'rovni HTTP 400 bilan rad etadi.
+
 ## Yangi namespace'lar (v0.2.0)
 
 Quyidagi barcha namespace'lar bitta `ViaClient` instansi ostida, umumiy `HttpClient`
@@ -135,6 +145,7 @@ const hold = await via.holds.create({
   amount: 10_000,
   currency: 'UZS',
   accounts: { invoice: '12345678912345' },
+  holdTime: 3600, // majburiy: hold muddati (sekund)
 });
 await via.holds.confirm({ transactionId: hold.transactionId }); // yoki
 await via.holds.cancel({ transactionId: hold.transactionId });
@@ -271,7 +282,7 @@ try {
 new ViaClient({
   clientId: '...',
   clientSecret: '...',
-  baseUrl: 'https://api.via.uz', // default
+  baseUrl: 'https://api.via.uz', // default; sandbox: 'https://api.viasandbox.uz'
   acceptLanguage: 'uz',          // default: yuborilmaydi (API: ru)
   timeoutMs: 30_000,             // default
   retry: { attempts: 2, baseDelayMs: 300 }, // default; false — o'chirish

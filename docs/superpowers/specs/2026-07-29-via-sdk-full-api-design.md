@@ -202,3 +202,14 @@ Barcha metodlar `opts?: RequestOptions` qabul qiladi. Path'lardagi dinamik qisml
 - Yuqori darajali flow-helper obyektlar (verify-sessiya wrapper'lari) — oddiy metodlar yetarli.
 - `listAll`-uslubidagi avtomatik pagination yangi pageable'lar uchun (cashback.list, monitoring.history) — meta formatlari har xil; hozircha faqat bitta sahifa metodi, kerak bo'lsa keyin qo'shiladi.
 - Rate-limit boshqaruvi, browser qo'llab-quvvatlash.
+
+## Tuzatmalar (implementatsiyadan keyingi, sandbox tasdiqlari asosida)
+
+Quyidagilar spec yozilgandan keyin real sandbox (api.viasandbox.uz, 2026-07-29) sinovlarida aniqlangan va kodda amalga oshirilgan — spec jadvallaridagi mos qatorlarni shu tuzatmalar bilan o'qing:
+
+1. **`deposits.payMerchant` — [raw]**, [data] emas: Deposit2Merchant javob jadvalida envelope yo'q (Deposit2Card'da bor). `toToken` hujjatlanmagan, `toCard`ga o'xshatilib [data]da qoldirilgan.
+2. **`holds.create.holdTime` majburiy** (server NotNull validatsiya qiladi; collection namunasida bor edi, spec jadvalida tushib qolgan).
+3. **`Contract.card` / `Contract.cards`**: sandbox `card` obyekti o'rniga `cards` massivini (`cardType`, `isMain` bilan) qaytaradi. Schemada ikkalasi ham optional.
+4. **`contracts.list` — `sort` amalda majburiy**: sort'siz so'rovga server tanasiz HTTP 400 qaytaradi. SDK default `{key: 'modifiedDate', direction: 'DESC'}` yuboradi.
+5. **`monitoring.history` page shakli**: sandbox `pageable: "INSTANCE"`, `sort: []` qaytaradi — bu maydonlar schemada shakl-tekshiruvsiz.
+6. **Schema fayllari 1:1**: spec'dagi `payment.ts`/`misc.ts` guruhlashi o'rniga har namespace o'z schema fayliga ega (parallel implementatsiya uchun) — barrel orqali tashqi ko'rinish o'zgarmagan.
