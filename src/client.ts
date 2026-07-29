@@ -14,7 +14,7 @@ export class ViaClient {
     const http = new HttpClient({
       clientId: config.clientId,
       clientSecret: config.clientSecret,
-      baseUrl: config.baseUrl ?? DEFAULT_BASE_URL,
+      baseUrl: (config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, ''),
       acceptLanguage: config.acceptLanguage,
       timeoutMs: config.timeoutMs ?? 30_000,
       retry:

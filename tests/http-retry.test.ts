@@ -151,6 +151,55 @@ describe('HttpClient retry & timeout', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('honors abort during backoff sleep: resolves promptly without an extra attempt', async () => {
+    const controller = new AbortController();
+    fetchMock.mockResolvedValueOnce(jsonResponse(apiErrorJson, 500));
+
+    const promise = makeClient().request(
+      { method: 'GET', path: '/x' },
+      { signal: controller.signal },
+    );
+    const assertion = expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+
+    // Let the first (failed, retryable) attempt run to completion so we're sitting in
+    // the backoff window, not still mid-flight on the first fetch.
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    controller.abort();
+    // No further timer advance: the promise must settle promptly off the abort event
+    // itself. If it only settled once fake time reached the 300ms backoff mark, that
+    // would prove "no extra attempt" but not "resolves promptly" (item 3's actual
+    // requirement) — so deliberately do not advance time past this point.
+    await assertion;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates a JSON.stringify TypeError (circular body) raw, without wrapping or retrying', async () => {
+    const circular: Record<string, unknown> = {};
+    circular['self'] = circular;
+
+    const err = await makeClient()
+      .request({ method: 'POST', path: '/x', body: circular })
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(TypeError);
+    expect(err).not.toBeInstanceOf(ViaNetworkError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('clamps a negative retry.attempts to 0 instead of throwing an undefined lastError', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(apiErrorJson, 500));
+
+    const promise = makeClient({ retry: { attempts: -5, baseDelayMs: 300 } }).request({
+      method: 'GET',
+      path: '/x',
+    });
+
+    await expect(promise).rejects.toBeInstanceOf(ViaApiError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('rethrows user abort as-is without retrying', async () => {
     const userController = new AbortController();
     fetchMock.mockImplementation(

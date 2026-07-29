@@ -29,16 +29,21 @@ export class HttpClient {
 
   async request(req: HttpRequest, opts: RequestOptions = {}): Promise<unknown> {
     const retryEnabled = this.config.retry !== false && req.retryable !== false;
-    const attempts = retryEnabled && this.config.retry ? this.config.retry.attempts : 0;
+    const rawAttempts = retryEnabled && this.config.retry ? this.config.retry.attempts : 0;
+    const attempts = Math.max(0, rawAttempts);
     const baseDelayMs = this.config.retry === false ? 0 : this.config.retry.baseDelayMs;
+    // JSON.stringify is invariant across retry attempts; stringify once up front so a
+    // circular-ref/BigInt TypeError propagates raw instead of being wrapped/retried as
+    // a ViaNetworkError inside performOnce.
+    const serializedBody = req.body === undefined ? undefined : JSON.stringify(req.body);
 
     let lastError: unknown;
     for (let attempt = 0; attempt <= attempts; attempt++) {
       if (attempt > 0) {
-        await sleep(baseDelayMs * 3 ** (attempt - 1) + Math.random() * 100);
+        await sleep(baseDelayMs * 3 ** (attempt - 1) + Math.random() * 100, opts.signal);
       }
       try {
-        return await this.performOnce(req, opts);
+        return await this.performOnce(req, serializedBody, opts);
       } catch (err) {
         if (attempt === attempts || !isRetryableError(err)) throw err;
         lastError = err;
@@ -47,7 +52,11 @@ export class HttpClient {
     throw lastError; // nazariy jihatdan yetib bo'lmaydi
   }
 
-  private async performOnce(req: HttpRequest, opts: RequestOptions): Promise<unknown> {
+  private async performOnce(
+    req: HttpRequest,
+    serializedBody: string | undefined,
+    opts: RequestOptions,
+  ): Promise<unknown> {
     const timeoutMs = opts.timeoutMs ?? this.config.timeoutMs;
     const controller = new AbortController();
     let timedOut = false;
@@ -68,7 +77,7 @@ export class HttpClient {
         res = await fetch(this.config.baseUrl + req.path, {
           method: req.method,
           headers: this.headers(req),
-          body: req.body === undefined ? undefined : JSON.stringify(req.body),
+          body: serializedBody,
           signal: controller.signal,
         });
       } catch (err) {
@@ -162,6 +171,22 @@ function isRetryableError(err: unknown): boolean {
   return false;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function toAbortError(signal?: AbortSignal): unknown {
+  return signal?.reason ?? new DOMException('This operation was aborted', 'AbortError');
+}
+
+/** Cancellable sleep: rejects immediately (or as soon as `signal` fires) with the abort reason. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(toAbortError(signal));
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(toAbortError(signal));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }

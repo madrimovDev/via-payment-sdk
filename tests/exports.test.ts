@@ -12,5 +12,7 @@ describe('public exports', () => {
     expect(mod.ViaValidationError).toBeDefined();
     expect(mod.contractSchema).toBeDefined();
     expect(mod.pageSchema).toBeDefined();
+    expect(mod.DEFAULT_BASE_URL).toBeDefined();
+    expect(mod.localizedStringSchema).toBeDefined();
   });
 });

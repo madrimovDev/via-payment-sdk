@@ -138,6 +138,27 @@ describe('HttpClient basics', () => {
     expect((err as ViaNetworkError).cause).toBe(cause);
   });
 
+  it('falls back to status.message for all languages when error.message has no language keys', async () => {
+    const envelopeWithoutErrorMessage = {
+      status: { code: '1234', message: 'Fallback status message' },
+      error: { path: 'URL Path' },
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(envelopeWithoutErrorMessage, 400));
+
+    const err = await makeClient()
+      .request({ method: 'GET', path: '/x' })
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ViaApiError);
+    const apiErr = err as ViaApiError;
+    // code === '1234' (not '400') proves the error-envelope/pick() path ran, not the
+    // synthetic !res.ok branch.
+    expect(apiErr.code).toBe('1234');
+    expect(apiErr.messages.uz).toBe('Fallback status message');
+    expect(apiErr.messages.ru).toBe('Fallback status message');
+    expect(apiErr.messages.en).toBe('Fallback status message');
+  });
+
   it('rethrows original abort error when user aborts during body read', async () => {
     const abortError = new DOMException('Aborted', 'AbortError');
     const abortController = new AbortController();
