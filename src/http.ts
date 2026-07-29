@@ -60,7 +60,21 @@ export class HttpClient {
         if (opts.signal?.aborted) throw err;
         throw new ViaNetworkError(`Request to ${req.path} failed`, { cause: err });
       }
-      return await this.parseResponse(res);
+
+      let body: unknown;
+      try {
+        body = await res.json();
+      } catch (err) {
+        if (timedOut) throw new ViaTimeoutError(timeoutMs);
+        if (opts.signal?.aborted) throw err;
+        if (err instanceof SyntaxError) {
+          body = undefined;
+        } else {
+          throw new ViaNetworkError(`Reading response body from ${req.path} failed`, { cause: err });
+        }
+      }
+
+      return this.parseResponse(res, body);
     } finally {
       clearTimeout(timer);
       opts.signal?.removeEventListener('abort', onUserAbort);
@@ -77,14 +91,7 @@ export class HttpClient {
     return headers;
   }
 
-  private async parseResponse(res: Response): Promise<unknown> {
-    let body: unknown;
-    try {
-      body = await res.json();
-    } catch {
-      body = undefined;
-    }
-
+  private parseResponse(res: Response, body: unknown): unknown {
     const envelope = asErrorEnvelope(body);
     if (envelope) {
       throw new ViaApiError({

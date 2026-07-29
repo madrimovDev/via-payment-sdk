@@ -111,4 +111,48 @@ describe('HttpClient basics', () => {
     expect(err).toBeInstanceOf(ViaNetworkError);
     expect((err as ViaNetworkError).cause).toBe(cause);
   });
+
+  it('resolves undefined when 200 response body is not valid JSON (SyntaxError)', async () => {
+    const mockResponse = new Response('not json', { status: 200 });
+    vi.spyOn(mockResponse, 'json').mockRejectedValueOnce(new SyntaxError('Unexpected token'));
+    fetchMock.mockResolvedValueOnce(mockResponse);
+
+    const body = await makeClient()
+      .request({ method: 'GET', path: '/x' })
+      .catch((e: unknown) => e);
+
+    expect(body).toBeUndefined();
+  });
+
+  it('wraps non-JSON body read errors in ViaNetworkError', async () => {
+    const cause = new TypeError('terminated');
+    const mockResponse = new Response('ok', { status: 200 });
+    vi.spyOn(mockResponse, 'json').mockRejectedValueOnce(cause);
+    fetchMock.mockResolvedValueOnce(mockResponse);
+
+    const err = await makeClient()
+      .request({ method: 'GET', path: '/x' })
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ViaNetworkError);
+    expect((err as ViaNetworkError).cause).toBe(cause);
+  });
+
+  it('rethrows original abort error when user aborts during body read', async () => {
+    const abortError = new DOMException('Aborted', 'AbortError');
+    const abortController = new AbortController();
+
+    const mockResponse = new Response('ok', { status: 200 });
+    vi.spyOn(mockResponse, 'json').mockImplementationOnce(() => {
+      abortController.abort();
+      throw abortError;
+    });
+    fetchMock.mockResolvedValueOnce(mockResponse);
+
+    const err = await makeClient()
+      .request({ method: 'GET', path: '/x' }, { signal: abortController.signal })
+      .catch((e: unknown) => e);
+
+    expect(err).toBe(abortError);
+  });
 });
