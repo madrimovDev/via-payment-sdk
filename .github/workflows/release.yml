@@ -1,0 +1,51 @@
+name: Release (npm publish)
+
+# v* tag push qilinganda avtomatik npm'ga chiqaradi:
+#   git tag v0.2.0-beta.1 && git push origin v0.2.0-beta.1
+# Versiyada '-' bo'lsa (prerelease) -> npm dist-tag: beta, aks holda: latest.
+#
+# Autentifikatsiya: npm Trusted Publishing (OIDC) — token kerak emas.
+# Bir martalik sozlash: npmjs.com -> @madrimov/via-payment-sdk -> Settings ->
+# Trusted Publisher -> GitHub Actions: repo madrimovDev/via-payment-sdk,
+# workflow: release.yml
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # npm OIDC trusted publishing uchun shart
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm'ni yangilash (trusted publishing uchun >= 11.5.1 kerak)
+        run: npm install -g npm@latest
+      - run: npm ci
+
+      - name: Tag va package.json versiyasi mosligini tekshirish
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Tag ($TAG_VERSION) package.json versiyasiga ($PKG_VERSION) mos emas"
+            exit 1
+          fi
+
+      # prepublishOnly gate (typecheck + test + build) publish ichida avtomatik ishlaydi
+      - name: Publish
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          case "$PKG_VERSION" in
+            *-*) DIST_TAG=beta ;;
+            *)   DIST_TAG=latest ;;
+          esac
+          echo "Publishing $PKG_VERSION with dist-tag: $DIST_TAG"
+          npm publish --provenance --access public --tag "$DIST_TAG"
