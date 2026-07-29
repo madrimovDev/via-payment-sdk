@@ -100,6 +100,7 @@ export type {
   Currency,
   DepositBalance,
   DepositCurrency,
+  DepositPayMerchantResult,
   DepositStatus,
   DepositTransaction,
   DepositTransactionStatus,

@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import type { HttpClient } from '../http';
-import { parseData } from '../schemas/common';
+import { parseBody, parseData } from '../schemas/common';
 import {
   depositBalanceSchema,
+  depositPayMerchantResultSchema,
   depositTransactionSchema,
   type DepositBalance,
+  type DepositPayMerchantResult,
   type DepositTransaction,
 } from '../schemas/deposit';
 import type { RequestOptions } from '../types';
@@ -84,11 +86,11 @@ export class DepositsResource {
   async payMerchant(
     params: DepositPayMerchantParams,
     opts?: RequestOptions,
-  ): Promise<DepositTransaction> {
+  ): Promise<DepositPayMerchantResult> {
     const body = await this.http.request(
       { method: 'POST', path: '/partner/merchant/deposit/pay', body: params, retryable: false },
       opts,
     );
-    return parseData(depositTransactionSchema, body);
+    return parseBody(depositPayMerchantResultSchema, body);
   }
 }

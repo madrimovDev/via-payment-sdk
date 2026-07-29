@@ -32,14 +32,15 @@ export const depositBalanceSchema = z.object({
 export type DepositBalance = z.infer<typeof depositBalanceSchema>;
 
 /**
- * Depozitdan to'lov qilish metodlarining (`toCard`, `toToken`, `payMerchant`) javobi.
- * Collection'da javob namunasi yo'q — faqat hujjatlashtirilgan, ishonchli maydonlar
- * tiplanadi; qolgan (noma'lum) maydonlar strip qilinmasdan saqlanadi.
+ * Depozitdan to'lov qilish metodlarining (`toCard`, `toToken`) javobi.
+ * Qolgan (noma'lum) maydonlar strip qilinmasdan saqlanadi.
  *
- * Uchala metod ham `{data: T}` envelope orqali qaytadi (`parseData` bilan
- * ochiladi) — Deposit2Card so'rovining collection tavsifida javob jadvali
- * `data: object` qatoridan boshlanadi, va bu uchta metod bir xil endpoint
- * oilasi bo'lgani uchun bir xil konventsiya qo'llaniladi.
+ * Envelope holati collection'ning javob jadvallariga qarab metodlar bo'yicha
+ * har xil: Deposit2Card jadvali `data: object` qatoridan boshlanadi — demak
+ * `{data: T}` envelope bor va `parseData` bilan ochiladi. Deposit2Token
+ * hujjatlashtirilmagan (javob jadvali yo'q) — shuning uchun Deposit2Card'ga
+ * o'xshab shu schema va `parseData` orqali ishlatiladi. Deposit2Merchant esa
+ * alohida — pastdagi `depositPayMerchantResultSchema`'ga qarang.
  */
 export const depositTransactionSchema = z.looseObject({
   transactionId: z.string().optional(),
@@ -51,3 +52,19 @@ export const depositTransactionSchema = z.looseObject({
 });
 
 export type DepositTransaction = z.infer<typeof depositTransactionSchema>;
+
+/**
+ * `payMerchant` (Deposit2Merchant) javobi. Collection'ning javob jadvalida
+ * to'g'ridan-to'g'ri `transactionId: string, payedAt: integer, amount: integer`
+ * qatorlari keladi — `data` qatori yo'q, ya'ni envelope YO'Q va javob
+ * `parseBody` bilan ochilishi kerak. Barcha maydonlar `optional` va schema
+ * `loose` — pul allaqachon o'tkazilgan bo'lishi mumkin, shakl kutilganidan
+ * chetlashsa ham ViaValidationError otilmasligi kerak.
+ */
+export const depositPayMerchantResultSchema = z.looseObject({
+  transactionId: z.string().optional(),
+  payedAt: z.number().optional(),
+  amount: z.number().optional(),
+});
+
+export type DepositPayMerchantResult = z.infer<typeof depositPayMerchantResultSchema>;
