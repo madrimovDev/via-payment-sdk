@@ -127,4 +127,37 @@ describe('HoldsResource', () => {
       }),
     ).rejects.toBeInstanceOf(ViaValidationError);
   });
+
+  it('accepts a null note (hold created without a note echoes note: null, not just absent)', async () => {
+    const { holds } = makeResource(
+      vi.fn().mockResolvedValue({ ...holdCreateJson, note: null }),
+    );
+
+    const tx = await holds.create({
+      merchantId: 'mer_1',
+      externalId: 'ext_1',
+      cardToken: 'tok_1',
+      amount: 100,
+      currency: 'UZS',
+      accounts: { invoice: '1' },
+    });
+
+    expect(tx.note).toBeNull();
+  });
+
+  it('accepts a response with note entirely absent', async () => {
+    const { note: _note, ...withoutNote } = holdCreateJson;
+    const { holds } = makeResource(vi.fn().mockResolvedValue(withoutNote));
+
+    const tx = await holds.create({
+      merchantId: 'mer_1',
+      externalId: 'ext_1',
+      cardToken: 'tok_1',
+      amount: 100,
+      currency: 'UZS',
+      accounts: { invoice: '1' },
+    });
+
+    expect(tx.note).toBeUndefined();
+  });
 });

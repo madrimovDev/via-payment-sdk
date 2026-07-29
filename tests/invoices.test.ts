@@ -95,4 +95,23 @@ describe('InvoicesResource', () => {
 
     await expect(invoices.info(INV)).rejects.toBeInstanceOf(ViaValidationError);
   });
+
+  it('accepts a null note (invoice created without a note echoes note: null)', async () => {
+    const { invoices } = makeResource(
+      vi.fn().mockResolvedValue({ data: { ...invoiceCreatedJson, note: null } }),
+    );
+
+    const invoice = await invoices.info(INV);
+
+    expect(invoice.note).toBeNull();
+  });
+
+  it('accepts a response with note entirely absent', async () => {
+    const { note: _note, ...withoutNote } = invoiceCreatedJson;
+    const { invoices } = makeResource(vi.fn().mockResolvedValue({ data: withoutNote }));
+
+    const invoice = await invoices.info(INV);
+
+    expect(invoice.note).toBeUndefined();
+  });
 });

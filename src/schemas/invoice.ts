@@ -90,7 +90,7 @@ export const invoiceSchema = z.object({
   id: z.string(),
   amount: z.number(),
   currency: z.string(),
-  note: z.string(),
+  note: z.string().nullish(),
   status: invoiceStatusSchema,
   receiver: invoiceReceiverSchema,
   metadata: z.record(z.string(), z.unknown()),

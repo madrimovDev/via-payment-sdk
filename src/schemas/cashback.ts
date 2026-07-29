@@ -14,8 +14,10 @@ const cashbackProcessSchema = z.custom<CashbackProcess>((v) => typeof v === 'str
 
 export const cashbackCardSchema = z.object({
   identifier: z.string(),
-  phone: z.string(),
-  name: z.string(),
+  /** Collection tavsifida `string?` (ixtiyoriy) — identifier'siz karta name/phone'siz ham ro'yxatdan o'tishi mumkin. */
+  phone: z.string().nullish(),
+  /** Collection tavsifida `string?` (ixtiyoriy) — identifier'siz karta name/phone'siz ham ro'yxatdan o'tishi mumkin. */
+  name: z.string().nullish(),
   pan: z.string(),
   expMonth: z.string(),
   expYear: z.string(),

@@ -119,9 +119,11 @@ describe('DepositsResource', () => {
     expect(result.transactionId).toBe('tr_2');
   });
 
-  it('payMerchant sends POST /partner/merchant/deposit/pay with retryable: false and parses a raw (non-enveloped) body', async () => {
+  it('payMerchant sends POST /partner/merchant/deposit/pay with retryable: false and parses the {data} envelope', async () => {
     const { deposits, request } = makeResource(
-      vi.fn().mockResolvedValue({ transactionId: 'tr_3', payedAt: 1740992120690, amount: 100 }),
+      vi.fn().mockResolvedValue({
+        data: { transactionId: 'tr_3', payedAt: 1740992120690, amount: 100 },
+      }),
     );
     const params = {
       merchantId: 'mch_1',
@@ -147,7 +149,7 @@ describe('DepositsResource', () => {
 
   it('payMerchant keeps unknown fields from a loosely-shaped response', async () => {
     const { deposits } = makeResource(
-      vi.fn().mockResolvedValue({ transactionId: 'tr_3', unexpectedField: 'kept' }),
+      vi.fn().mockResolvedValue({ data: { transactionId: 'tr_3', unexpectedField: 'kept' } }),
     );
 
     const result = await deposits.payMerchant({
@@ -158,5 +160,48 @@ describe('DepositsResource', () => {
     });
 
     expect((result as Record<string, unknown>).unexpectedField).toBe('kept');
+  });
+
+  it('payMerchant throws ViaValidationError when the response is not enveloped in {data} (consistency with toCard/toToken)', async () => {
+    const { deposits } = makeResource(
+      vi.fn().mockResolvedValue({ transactionId: 'tr_3', amount: 100 }),
+    );
+
+    await expect(
+      deposits.payMerchant({
+        merchantId: 'mch_1',
+        externalId: 'ext_3',
+        amount: 100,
+        currency: 'UZS',
+      }),
+    ).rejects.toBeInstanceOf(ViaValidationError);
+  });
+
+  it('toCard, toToken and payMerchant all use the same {data} envelope convention', async () => {
+    const enveloped = { data: { transactionId: 'tr_x', status: 'SUCCESS' } };
+
+    const toCardResult = await makeResource(vi.fn().mockResolvedValue(enveloped)).deposits.toCard({
+      externalId: 'ext_a',
+      amount: 100,
+      sender: { firstName: 'John', lastName: 'Doe' },
+      receiverPan: '5614684090151111',
+      currency: 'UZS',
+    });
+    const toTokenResult = await makeResource(
+      vi.fn().mockResolvedValue(enveloped),
+    ).deposits.toToken({
+      externalId: 'ext_b',
+      amount: 100,
+      sender: { firstName: 'John', lastName: 'Doe' },
+      receiverToken: 'tok_1',
+      currency: 'UZS',
+    });
+    const payMerchantResult = await makeResource(
+      vi.fn().mockResolvedValue(enveloped),
+    ).deposits.payMerchant({ merchantId: 'mch_1', externalId: 'ext_c', amount: 100, currency: 'UZS' });
+
+    expect(toCardResult.transactionId).toBe('tr_x');
+    expect(toTokenResult.transactionId).toBe('tr_x');
+    expect(payMerchantResult.transactionId).toBe('tr_x');
   });
 });

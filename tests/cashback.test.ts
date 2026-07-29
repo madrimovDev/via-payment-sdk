@@ -140,6 +140,30 @@ describe('CashbackResource', () => {
     expect((page as unknown as { last?: unknown }).last).toBeUndefined();
   });
 
+  it('accepts a card registered without name/phone (both null, as documented as optional)', async () => {
+    const { cashback } = makeResource(
+      vi.fn().mockResolvedValue({ data: { ...cashbackCardJson, name: null, phone: null } }),
+    );
+
+    const card = await cashback.card(TOKEN);
+
+    expect(card.name).toBeNull();
+    expect(card.phone).toBeNull();
+    expect(card.identifier).toBe('8edb604f-f98a-430a-bbdc-001ac4d8befe');
+  });
+
+  it('accepts a card response with name/phone entirely absent', async () => {
+    const { name: _name, phone: _phone, ...withoutNamePhone } = cashbackCardJson;
+    const { cashback } = makeResource(
+      vi.fn().mockResolvedValue({ data: withoutNamePhone }),
+    );
+
+    const card = await cashback.card(TOKEN);
+
+    expect(card.name).toBeUndefined();
+    expect(card.phone).toBeUndefined();
+  });
+
   it('throws ViaValidationError when a card response does not match the schema', async () => {
     const { cashback } = makeResource(
       vi.fn().mockResolvedValue({ data: { ...cashbackCardJson, balance: 'oops' } }),

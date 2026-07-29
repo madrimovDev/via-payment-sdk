@@ -71,6 +71,21 @@ describe('OfdResource', () => {
     );
   });
 
+  it('refundPartial accepts the documented optional `name` field on each item (collection raw example)', async () => {
+    const { ofd, request } = makeResource(vi.fn().mockResolvedValue({ data: RECEIPT_JSON }));
+    const params = {
+      transactionId: TRX,
+      items: [{ productId: 'prd_1', name: 'Mahsulot', count: 1, discount: 0, other: 0 }],
+    };
+
+    await ofd.refundPartial(params);
+
+    expect(request).toHaveBeenCalledWith(
+      { method: 'POST', path: '/partner/ofd/refund-partial', body: params, retryable: false },
+      undefined,
+    );
+  });
+
   it('check sends GET /check/{receiptId} without retryable flag and returns the receipt', async () => {
     const { ofd, request } = makeResource(vi.fn().mockResolvedValue({ data: RECEIPT_JSON }));
 

@@ -26,7 +26,7 @@ export const holdTransactionSchema = z.object({
   fee: z.number(),
   feePercent: z.number(),
   currency: currencySchema,
-  note: z.string().optional(),
+  note: z.string().nullish(),
   createdAt: z.number(),
   payedAt: z.number().nullable(),
   epos: z.object({

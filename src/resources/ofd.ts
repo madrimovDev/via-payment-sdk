@@ -34,6 +34,8 @@ export interface OfdRefundParams {
 
 export interface OfdRefundItem {
   productId: string;
+  /** Collection namunasida ("OFD/RefundPartial" so'rov body'si) mavjud ixtiyoriy mahsulot nomi. */
+  name?: string;
   count: number;
   discount?: number;
   other?: number;

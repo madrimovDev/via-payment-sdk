@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { HttpClient } from '../http';
-import { parseBody, parseData } from '../schemas/common';
+import { parseData } from '../schemas/common';
 import {
   depositBalanceSchema,
   depositTransactionSchema,
@@ -89,6 +89,6 @@ export class DepositsResource {
       { method: 'POST', path: '/partner/merchant/deposit/pay', body: params, retryable: false },
       opts,
     );
-    return parseBody(depositTransactionSchema, body);
+    return parseData(depositTransactionSchema, body);
   }
 }
