@@ -1,4 +1,4 @@
-# via-sdk
+# @madrimov/via-payment-sdk
 
 VIA to'lov tizimi (api.via.uz) Partner API'si uchun TypeScript SDK: obuna kontraktlari,
 kartalar, o'tkazmalar, merchant to'lovlari, depozitlar, hold'lar, invoyslar, cashback,
@@ -8,13 +8,13 @@ Node ≥ 18.17 va bun'da ishlaydi. Yagona dependency: `zod`.
 ## O'rnatish
 
 ```bash
-npm install via-sdk
+npm install @madrimov/via-payment-sdk@beta
 ```
 
 ## Ishlatish
 
 ```ts
-import { ViaClient, ViaApiError } from 'via-sdk';
+import { ViaClient, ViaApiError } from '@madrimov/via-payment-sdk';
 
 const via = new ViaClient({
   clientId: process.env.VIA_CLIENT_ID!,

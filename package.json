@@ -1,7 +1,22 @@
 {
-  "name": "via-sdk",
-  "version": "0.2.0",
-  "description": "TypeScript SDK for the VIA payment subscription API (api.via.uz)",
+  "name": "@madrimov/via-payment-sdk",
+  "version": "0.2.0-beta.0",
+  "description": "TypeScript SDK for the VIA payment platform API (api.via.uz): subscriptions, cards, transfers, merchant payments, deposits, holds, invoices, cashback, OFD receipts and monitoring. Works on Node >= 18.17 and Bun.",
+  "keywords": [
+    "via",
+    "via.uz",
+    "payment",
+    "uzbekistan",
+    "subscription",
+    "humo",
+    "uzcard",
+    "sdk"
+  ],
+  "author": "madrimov",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -23,7 +38,8 @@
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs && node scripts/smoke.cjs && bun scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs && node scripts/smoke.cjs && bun scripts/smoke.mjs",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "license": "MIT",
   "devDependencies": {
