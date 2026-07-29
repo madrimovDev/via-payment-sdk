@@ -66,10 +66,12 @@ export type {
 } from './resources/ofd';
 export { TransfersResource } from './resources/transfers';
 export {
+  contractCardSchema,
   contractSchema,
   localizedStringSchema,
   pageSchema,
 } from './schemas';
+export type { ContractCard } from './schemas';
 export type {
   AccountInfoFieldType,
   CardAccountStatus,

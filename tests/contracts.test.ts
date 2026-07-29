@@ -43,12 +43,44 @@ describe('ContractsResource', () => {
       {
         method: 'POST',
         path: '/partner/subscription/contract/pageable',
-        body: { perPage: 20, page: 0, search: [] },
+        body: {
+          perPage: 20,
+          page: 0,
+          sort: { key: 'modifiedDate', direction: 'DESC' },
+          search: [],
+        },
       },
       undefined,
     );
     expect(page.content).toHaveLength(1);
     expect(page.last).toBe(true);
+  });
+
+  it('parses the sandbox contract shape (cards array instead of card object)', async () => {
+    const sandboxContract = {
+      ...contractJson,
+      status: 'INACTIVE',
+      card: undefined,
+      cards: [
+        {
+          id: 'crd_37HVuNgCpMmpbspo7s9Tu2AUHvq',
+          holder: 'OTANAZAROV OTABEK',
+          cardType: 'HUMO',
+          pan: '9860 19** **** 9009',
+          status: 'ACTIVE',
+          isMain: true,
+        },
+      ],
+    };
+    delete (sandboxContract as Record<string, unknown>)['card'];
+    const { contracts } = makeResource(vi.fn().mockResolvedValue({ data: sandboxContract }));
+
+    const contract = await contracts.info(CTR);
+
+    expect(contract.card).toBeUndefined();
+    expect(contract.cards).toHaveLength(1);
+    expect(contract.cards?.[0]?.cardType).toBe('HUMO');
+    expect(contract.cards?.[0]?.isMain).toBe(true);
   });
 
   it('list forwards perPage, page, sort and search', async () => {

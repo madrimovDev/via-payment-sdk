@@ -8,6 +8,18 @@ export type TariffPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY' | (string & {});
 const contractStatusSchema = z.custom<ContractStatus>((v) => typeof v === 'string');
 const tariffPeriodSchema = z.custom<TariffPeriod>((v) => typeof v === 'string');
 
+export const contractCardSchema = z.object({
+  id: z.string(),
+  holder: z.string(),
+  cardType: z.string().optional(),
+  type: z.string().optional(),
+  pan: z.string(),
+  status: z.string(),
+  isMain: z.boolean().optional(),
+});
+
+export type ContractCard = z.infer<typeof contractCardSchema>;
+
 export const contractSchema = z.object({
   id: z.string(),
   contractDate: z.number(),
@@ -31,11 +43,16 @@ export const contractSchema = z.object({
     trialDays: z.number(),
     amount: z.number(),
   }),
-  card: z.object({
-    id: z.string(),
-    holder: z.string(),
-    type: z.string(),
-    pan: z.string(),
-    status: z.string(),
-  }),
+  // Hujjatdagi shakl: bitta `card` obyekti. Sandbox (2026-12) esa `cards` massivini
+  // qaytaradi (`cardType`, `isMain` bilan) — ikkala shakl ham qabul qilinadi.
+  card: z
+    .object({
+      id: z.string(),
+      holder: z.string(),
+      type: z.string(),
+      pan: z.string(),
+      status: z.string(),
+    })
+    .optional(),
+  cards: z.array(contractCardSchema).optional(),
 });

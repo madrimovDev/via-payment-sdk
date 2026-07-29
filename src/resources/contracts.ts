@@ -30,7 +30,9 @@ export class ContractsResource {
         body: {
           perPage: params.perPage ?? 20,
           page: params.page ?? 0,
-          ...(params.sort ? { sort: params.sort } : {}),
+          // Server sort'siz so'rovga bo'sh 400 qaytaradi (sandbox'da tasdiqlangan) —
+          // shuning uchun default sort har doim yuboriladi.
+          sort: params.sort ?? { key: 'modifiedDate', direction: 'DESC' },
           search: params.search ?? [],
         },
       },

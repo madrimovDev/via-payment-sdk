@@ -13,7 +13,7 @@ describe('schemas', () => {
     expect(contract.merchant.name.ru).toBe('Мерчант');
     expect(contract.tariff.period).toBe('DAILY');
     expect(contract.tariff.amount).toBe(100);
-    expect(contract.card.pan).toBe('4067 07** **** 4156');
+    expect(contract.card?.pan).toBe('4067 07** **** 4156');
   });
 
   it('accepts merchant.id when present and unknown statuses', () => {
