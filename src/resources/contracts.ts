@@ -80,4 +80,22 @@ export class ContractsResource {
   async delete(contractId: string, opts?: RequestOptions): Promise<void> {
     await this.http.request({ method: 'DELETE', path: `${BASE}/delete/${contractId}` }, opts);
   }
+
+  /** Kontrakt bo'yicha yechiladigan kartani yangilaydi. Bu so'rov hech qachon retry qilinmaydi. */
+  async update(
+    contractId: string,
+    params: { cardToken: string },
+    opts?: RequestOptions,
+  ): Promise<Contract> {
+    const body = await this.http.request(
+      {
+        method: 'PUT',
+        path: `${BASE}/update/${encodeURIComponent(contractId)}`,
+        body: params,
+        retryable: false,
+      },
+      opts,
+    );
+    return parseData(contractSchema, body);
+  }
 }

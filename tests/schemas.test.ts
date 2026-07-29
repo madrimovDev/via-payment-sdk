@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ViaValidationError } from '../src/errors';
 import { contractSchema, pageSchema, parseData } from '../src/schemas';
+import { parseBody } from '../src/schemas/common';
 import { contractJson, pageJson } from './fixtures';
 
 describe('schemas', () => {
@@ -45,5 +46,16 @@ describe('schemas', () => {
 
   it('throws ViaValidationError when data envelope is missing', () => {
     expect(() => parseData(contractSchema, contractJson)).toThrow(ViaValidationError);
+  });
+
+  it('parseBody parses an envelope-free contract payload', () => {
+    const contract = parseBody(contractSchema, contractJson);
+    expect(contract.id).toBe('ctr_2teup0YZJllr93jyDAHgsdg4waV');
+    expect(contract.status).toBe('ACTIVE');
+  });
+
+  it('parseBody throws ViaValidationError on malformed payload', () => {
+    const broken = { ...contractJson, price: 'not-a-number' };
+    expect(() => parseBody(contractSchema, broken)).toThrow(ViaValidationError);
   });
 });

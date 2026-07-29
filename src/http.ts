@@ -17,7 +17,7 @@ export interface HttpClientConfig {
 }
 
 export interface HttpRequest {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   path: string;
   body?: unknown;
   /** false bo'lsa bu so'rov hech qachon retry qilinmaydi (masalan create). Default: true. */

@@ -162,6 +162,44 @@ describe('ContractsResource', () => {
     );
   });
 
+  it('update sends PUT /update/{id} with retryable: false and returns the contract', async () => {
+    const { contracts, request } = makeResource(
+      vi.fn().mockResolvedValue({ data: contractJson }),
+    );
+    const opts = { timeoutMs: 1000 };
+
+    const contract = await contracts.update(CTR, { cardToken: 'tok_new' }, opts);
+
+    expect(request).toHaveBeenCalledWith(
+      {
+        method: 'PUT',
+        path: `/partner/subscription/contract/update/${CTR}`,
+        body: { cardToken: 'tok_new' },
+        retryable: false,
+      },
+      opts,
+    );
+    expect(contract.id).toBe(CTR);
+  });
+
+  it('update encodeURIComponent-encodes the contractId in the path', async () => {
+    const { contracts, request } = makeResource(
+      vi.fn().mockResolvedValue({ data: contractJson }),
+    );
+
+    await contracts.update('ctr_a b/c', { cardToken: 'tok' });
+
+    expect(request).toHaveBeenCalledWith(
+      {
+        method: 'PUT',
+        path: '/partner/subscription/contract/update/ctr_a%20b%2Fc',
+        body: { cardToken: 'tok' },
+        retryable: false,
+      },
+      undefined,
+    );
+  });
+
   it('throws ViaValidationError when the response does not match the schema', async () => {
     const { contracts } = makeResource(
       vi.fn().mockResolvedValue({ data: { ...contractJson, price: 'oops' } }),
