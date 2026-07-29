@@ -28,7 +28,23 @@ export class HttpClient {
   constructor(private readonly config: HttpClientConfig) {}
 
   async request(req: HttpRequest, opts: RequestOptions = {}): Promise<unknown> {
-    return this.performOnce(req, opts);
+    const retryEnabled = this.config.retry !== false && req.retryable !== false;
+    const attempts = retryEnabled && this.config.retry ? this.config.retry.attempts : 0;
+    const baseDelayMs = this.config.retry === false ? 0 : this.config.retry.baseDelayMs;
+
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= attempts; attempt++) {
+      if (attempt > 0) {
+        await sleep(baseDelayMs * 3 ** (attempt - 1) + Math.random() * 100);
+      }
+      try {
+        return await this.performOnce(req, opts);
+      } catch (err) {
+        if (attempt === attempts || !isRetryableError(err)) throw err;
+        lastError = err;
+      }
+    }
+    throw lastError; // nazariy jihatdan yetib bo'lmaydi
   }
 
   private async performOnce(req: HttpRequest, opts: RequestOptions): Promise<unknown> {
@@ -138,4 +154,14 @@ function asErrorEnvelope(
     path: typeof rawPath === 'string' ? rawPath : undefined,
     messages: { uz: pick('uz'), ru: pick('ru'), en: pick('en') },
   };
+}
+
+function isRetryableError(err: unknown): boolean {
+  if (err instanceof ViaNetworkError || err instanceof ViaTimeoutError) return true;
+  if (err instanceof ViaApiError) return err.httpStatus >= 500;
+  return false;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
