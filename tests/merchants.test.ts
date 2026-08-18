@@ -7,6 +7,7 @@ import {
   categoryJson,
   fieldOptionJson,
   merchantDetailsJson,
+  merchantDetailsSandboxJson,
   merchantJson,
 } from './fixtures/merchant';
 
@@ -112,6 +113,21 @@ describe('MerchantsResource', () => {
       expect(details.id).toBe(MRT);
       expect(details.config[0]!.key).toBe('phone');
       expect(details.category?.status).toBe('ACTIVE');
+    });
+
+    it('parses the sandbox shape: `fields` instead of `config`, plus `commission`', async () => {
+      const { merchants } = makeResource(
+        vi.fn().mockResolvedValue({ data: merchantDetailsSandboxJson }),
+      );
+
+      const details = await merchants.info('mrt_37BZYcyJPoBWmIL5oumAiHYj4z1');
+
+      expect(details.config).toEqual([]);
+      expect(details.commission).toEqual({
+        type: 'PERCENT',
+        value: 1,
+        calculation: 'STATIC',
+      });
     });
 
     it('encodeURIComponent-encodes the merchantId in the path', async () => {

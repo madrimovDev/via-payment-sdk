@@ -163,6 +163,24 @@ const invoice = await via.invoices.create({
 await via.invoices.info(invoice.id);
 ```
 
+**`callbackUrl` — webhook EMAS.** VIA bu manzilga server-to-server so'rov
+yubormaydi: to'lovdan keyin mijozning **brauzeri** shu manzilga
+`GET ?status=success` bilan qaytariladi va so'rovda invoice identifikatori
+bo'lmaydi. Manzil `GET` ni qabul qilishi kerak, to'lov holati esa faqat
+`invoices.info` (polling) orqali aniqlanadi.
+
+**To'langan invoice summalarini adashtirmang** — `transactionInfo` da:
+
+| Maydon | Ma'nosi |
+|---|---|
+| `amount` | Mijoz **to'lagan** summa (gross). To'lovni tekshirishda shu ishlatiladi. |
+| `amountPaid` | Merchant hisobiga tushadigan summa (**net**, komissiya ayrilgan). |
+| `fee` | Haqiqiy komissiya. **Minimal chegarasi bor** — `feePercent` dan hisoblab bo'lmaydi. |
+
+Misol: `{ amount: 12000, amountPaid: 11800, fee: 200, feePercent: 1 }` —
+`feePercent: 1` bo'lsa ham 1% = 120 emas, 200 undirilgan. `amountPaid` ni
+kutilgan summa bilan solishtirish har bir haqiqiy to'lovni rad etadi.
+
 ### `via.cashback` — cashback kartalari va tranzaksiyalar tarixi
 
 ```ts

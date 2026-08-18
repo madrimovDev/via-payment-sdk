@@ -14,6 +14,8 @@ export type MerchantPaymentType =
 export type FieldType = 'INPUT' | 'TEXT' | 'PHONE' | 'SELECT' | 'EMAIL' | (string & {});
 export type FieldOptionType = 'CUSTOM' | 'FIELD' | (string & {});
 export type AccountInfoFieldType = 'TEXT' | 'NUMBER' | (string & {});
+export type CommissionType = 'PERCENT' | 'FIXED' | (string & {});
+export type CommissionCalculation = 'STATIC' | 'DINAMIC' | (string & {});
 
 const categoryStatusSchema = z.custom<CategoryStatus>((v) => typeof v === 'string');
 const merchantStatusSchema = z.custom<MerchantStatus>((v) => typeof v === 'string');
@@ -21,6 +23,8 @@ const merchantPaymentTypeSchema = z.custom<MerchantPaymentType>((v) => typeof v 
 const fieldTypeSchema = z.custom<FieldType>((v) => typeof v === 'string');
 const fieldOptionTypeSchema = z.custom<FieldOptionType>((v) => typeof v === 'string');
 const accountInfoFieldTypeSchema = z.custom<AccountInfoFieldType>((v) => typeof v === 'string');
+const commissionTypeSchema = z.custom<CommissionType>((v) => typeof v === 'string');
+const commissionCalculationSchema = z.custom<CommissionCalculation>((v) => typeof v === 'string');
 
 /** `via.merchants.categories` javobidagi bitta element. */
 export const categorySchema = z.object({
@@ -108,24 +112,54 @@ const amountSchema = z.object({
   }),
 });
 
-/** `via.merchants.info` javobi — to'liq mahsulot ma'lumoti. */
-export const merchantDetailsSchema = z.object({
-  id: z.string(),
-  name: localizedStringSchema,
-  description: localizedStringSchema,
-  amount: amountSchema,
-  image: z.string().nullable(),
-  status: merchantStatusObjectSchema,
-  paymentType: merchantPaymentTypeSchema,
-  category: z
-    .object({
-      id: z.string(),
-      name: localizedStringSchema,
-      status: categoryStatusSchema,
-    })
-    .nullable(),
-  config: z.array(fieldConfigSchema),
+/**
+ * Merchant komissiyasi. `api.viasandbox.uz` javobida bor, hujjatlashtirilgan
+ * prod javobida yo'q — shuning uchun ixtiyoriy.
+ *
+ * ⚠️ `value` ga tayanib to'lov summasini hisoblab bo'lmaydi: o'lchov ko'rsatdiki
+ * komissiyada MINIMAL CHEGARA bor (12 000 tiyinlik to'lovda `feePercent: 1`
+ * bo'lsa ham haqiqiy `fee` 200 tiyin, ya'ni 1% = 120 emas). Haqiqiy komissiya
+ * faqat to'lovdan keyin `invoice.transactionInfo.fee` da ko'rinadi.
+ */
+const commissionSchema = z.object({
+  type: commissionTypeSchema,
+  value: z.number(),
+  calculation: commissionCalculationSchema,
 });
+
+/**
+ * `via.merchants.info` javobi — to'liq mahsulot ma'lumoti.
+ *
+ * ⚠️ Maydon konfiguratsiyasi muhitga qarab TURLI nom bilan keladi: hujjatlashtirilgan
+ * (prod) javobda `config`, `api.viasandbox.uz` da esa `fields`. Ikkalasi ham qabul
+ * qilinadi va natijada har doim `config` bo'lib chiqadi (ikkalasi ham bo'lmasa — `[]`).
+ * Aks holda javob parse bo'lmay `ViaValidationError` bilan yiqilardi.
+ */
+export const merchantDetailsSchema = z
+  .object({
+    id: z.string(),
+    name: localizedStringSchema,
+    description: localizedStringSchema,
+    amount: amountSchema,
+    image: z.string().nullable(),
+    status: merchantStatusObjectSchema,
+    paymentType: merchantPaymentTypeSchema,
+    category: z
+      .object({
+        id: z.string(),
+        name: localizedStringSchema,
+        status: categoryStatusSchema,
+      })
+      .nullable(),
+    config: z.array(fieldConfigSchema).optional(),
+    /** Sandbox `config` o'rniga shu nom bilan qaytaradi — chiqishda `config` ga ko'chiriladi. */
+    fields: z.array(fieldConfigSchema).optional(),
+    commission: commissionSchema.nullish(),
+  })
+  .transform(({ fields, ...rest }) => ({
+    ...rest,
+    config: rest.config ?? fields ?? [],
+  }));
 
 /** `via.merchants.fieldOptions` javobidagi bitta element. */
 export const fieldOptionSchema = z.object({

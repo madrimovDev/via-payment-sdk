@@ -68,12 +68,30 @@ const invoiceTransactionPayerSchema = z.object({
   bank: invoiceTransactionBankSchema,
 });
 
+/**
+ * To'lov amalga oshgach `invoice.transactionInfo` da keladi.
+ *
+ * ⚠️ Summalarni ADASHTIRMANG (2026-08-18 da sandbox'da o'lchangan, rasmiy
+ * hujjatda izohlanmagan):
+ * - `amount` — mijoz TO'LAGAN summa (gross). Invoice yaratishda so'ralgan
+ *   summaga teng. To'lovni tekshirishda AYNAN SHU maydon solishtirilishi kerak.
+ * - `amountPaid` — merchant hisobiga tushadigan summa (net, `fee` ayrilgan).
+ *   Buni kutilgan summa bilan solishtirish har bir haqiqiy to'lovni rad etadi.
+ * - `fee` — VIA komissiyasi. `feePercent` dan hisoblab bo'lmaydi: MINIMAL
+ *   CHEGARA bor (o'lchov: `amount: 12000`, `feePercent: 1` → 1% = 120 bo'lishi
+ *   kerak edi, haqiqiy `fee` esa 200).
+ *
+ * Misol: `{ amount: 12000, amountPaid: 11800, fee: 200, feePercent: 1 }`
+ */
 const invoiceTransactionInfoSchema = z.object({
   id: z.string(),
   refNumber: z.string(),
   processPayerTransactionId: z.string(),
+  /** Mijoz to'lagan GROSS summa — to'lovni tekshirishda shu ishlatiladi. */
   amount: z.number(),
+  /** Merchant qo'liga tushadigan NET summa (`amount - fee`). */
   amountPaid: z.number(),
+  /** Haqiqiy komissiya. Minimal chegarasi bor — `feePercent` dan hisoblanmaydi. */
   fee: z.number(),
   feePercent: z.number(),
   status: invoiceTransactionStatusSchema,
@@ -98,6 +116,7 @@ export const invoiceSchema = z.object({
   business: invoiceBusinessSchema,
   merchant: invoiceMerchantSchema,
   transactionInfo: invoiceTransactionInfoSchema.nullable(),
+  /** Qarang: `CreateInvoiceParams.callbackUrl` — bu WEBHOOK EMAS. */
   callbackUrl: z.string().nullable(),
   redirectUrl: z.string(),
   type: invoiceTypeSchema.nullable(),
@@ -125,5 +144,17 @@ export interface CreateInvoiceParams {
   tariffId?: string;
   cashbackToCard?: boolean;
   externalId?: string;
+  /**
+   * Mijozni hamkor sahifasiga QAYTARISH havolasi ("Обратная ссылка для возврата
+   * клиента в страницу партнера").
+   *
+   * ⚠️ Bu WEBHOOK EMAS. VIA bu manzilga server-to-server so'rov YUBORMAYDI —
+   * to'lovdan keyin mijozning BRAUZERI shu manzilga `GET ?status=success` bilan
+   * qaytariladi va so'rovda invoice identifikatori BO'LMAYDI. Shuning uchun:
+   * - manzil `GET` ni qabul qilishi va odam ko'radigan sahifa qaytarishi kerak;
+   * - to'lov holati faqat `invoices.info` (polling) orqali aniqlanadi.
+   *
+   * 2026-08-18 da sandbox'da haqiqiy to'lov bilan tekshirilgan.
+   */
   callbackUrl?: string;
 }

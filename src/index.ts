@@ -91,6 +91,8 @@ export type {
   CashbackTransaction,
   CashbackTransactionType,
   CategoryStatus,
+  CommissionCalculation,
+  CommissionType,
   ConfirmPayCurrency,
   ConfirmPayResendResult,
   ConfirmPayResult,

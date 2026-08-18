@@ -186,3 +186,32 @@ export const accountInfoJson = {
     },
   ],
 };
+
+/**
+ * `api.viasandbox.uz` dan 2026-08-18 da olingan HAQIQIY javob.
+ *
+ * Hujjatlashtirilgan (prod) javobdan farqi: `config` YO'Q, uning o'rniga `fields`
+ * keladi, va qo'shimcha `commission` obyekti bor. Regression fixture — schema
+ * ikkala shaklni ham qabul qilishi kerak.
+ */
+export const merchantDetailsSandboxJson = {
+  id: 'mrt_37BZYcyJPoBWmIL5oumAiHYj4z1',
+  name: { uz: 'Ameen Group', ru: 'Ameen Group', en: 'Ameen Group' },
+  description: { uz: '', ru: '', en: '' },
+  amount: {
+    editable: 'INACTIVE',
+    min: 100,
+    max: 1000000,
+    dinamic: { status: 'INACTIVE', minKey: '', maxKey: '', defaultKey: '' },
+  },
+  image: 'https://api.viasandbox.uz/file/hub/v1/file/',
+  status: { value: 'ACTIVE', message: { uz: '', ru: '', en: '' } },
+  paymentType: 'SIMPLE',
+  category: {
+    id: 'cat_2Tn71jDNXfzQvcekkVuGw8ofeZA',
+    name: { uz: 'Onlayn xizmatlar', ru: 'Онлайн сервисы', en: 'Online services' },
+    status: 'ACTIVE',
+  },
+  fields: [],
+  commission: { type: 'PERCENT', value: 1.0, calculation: 'STATIC' },
+};
